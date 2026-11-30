@@ -1,0 +1,4 @@
+* text=auto eol=lf
+# Must stay byte-identical to LatexFiles/prereg/prereg.yaml
+prereg.yaml -text
+*.ps1 text eol=crlf
