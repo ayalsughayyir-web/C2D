@@ -1,0 +1,8 @@
+{
+ "selected": {
+  "integrity": 5.0,
+  "threshold": 5.0
+ },
+ "fa_max_per_site_day": 0.05,
+ "rule": "max tuning-family detection subject to validation FA <= FA_MAX"
+}

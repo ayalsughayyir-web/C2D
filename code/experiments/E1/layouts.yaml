@@ -1,0 +1,17 @@
+# Counter layouts and nominal observation-model values for E1/E2 (brief §4.6).
+# Synthetic, not measurements. The same layout is applied to all four sites in a run;
+# "anchor" adds known-empty (closure) slots and therefore only acts at sites with a closure (C, D).
+nominal:
+  snapshot: {kappa: 0.9, noise_frac_capacity: 0.01}
+  flow: {miss_in: 0.05, miss_out: 0.05, overcount: 0.01, jitter: 0.02}
+  missing: {dropout_p: 0.01, burst_rate_per_day: 0.05, burst_hours: [1, 6]}
+layouts:
+  none: []
+  snapshot: [snapshot]
+  flow: [flow]
+  flow_anchor: [flow, anchor]
+  snapshot_anchor: [snapshot, anchor]
+  mixed: [snapshot, flow]
+sweeps:                          # E1 error curves
+  flow_miss: [0.0, 0.02, 0.05, 0.1, 0.2]
+  snapshot_kappa: [0.5, 0.7, 0.9, 1.0]

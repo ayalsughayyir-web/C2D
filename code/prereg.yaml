@@ -1,0 +1,502 @@
+# =====================================================================
+# C2D pre-registration -- v1.0  (STAGE v1 FROZEN 2026-11-21; stages v2a and v2b FROZEN 2026-11-25)
+#
+# Stage v1 (E1-E4): FROZEN by the authors on 2026-11-21. Fields marked
+#   [v1] must not change. Any later change goes to meta.amendments with
+#   before_confirmatory_runs: false and is reported in the paper.
+# Stage v2a (E5, E6, E5 ablations of the planner and integrity): FROZEN by the
+#   authors on 2026-11-25 after the G3 dev report (values X-G3-1..9). Fields marked [v2a].
+# Stage v2b (E7, E9, E10-lite, ablations no_privilege_separation and no_verifier): FROZEN by the
+#   authors on 2026-11-25 after the G4 pilot (values X-G4-1..8 and X-G5-1..8). Fields marked [v2b].
+#   Scope was cut on 2026-11-21 for a one-week submission deadline (see meta.scope_cut_2026_11_21);
+#   the authors kept E10-lite on 2026-11-25 (Q-G4-2).
+# Stage v3 (E5-v3, E6b-v3, E10-lite re-run with the redesigned planner; hypotheses H7a-H7c, H8): PROPOSED by Claude Code
+#   on 2026-11-27 from REPLIES 2026-11-27 03:30 and the Phase B report (reports/2026-11-26_G6_phaseB_candidates.md).
+#   FROZEN 2026-11-27 by the author (Q-G7-1..4 answered A). Fields marked [v3 proposal] are the frozen v3 values. The authors review, answer the Q-G7 questions in QUESTIONS.md, then copy this file to
+#   prereg/prereg.yaml (and set meta.status, meta.frozen_at.v3 and meta.staged_freeze.v3.frozen). Everything outside the blocks
+#   marked [v3 proposal], the v3 lines of meta, and the two v3 amendment rows is byte-identical to the frozen v1/v2 file.
+#   The v2 record (E5, E5_ablations, E5_no_verifier, E5_gamma_sweep, E6 and the claims E5-*, E6-*) is not touched by stage v3.
+# Amendment X-G8-1 (2026-11-27, after the confirmatory runs): determinism fix and declared rerun of the affected v2 and v3 stages; see meta.amendments.
+# Amendment X-G9-1 (2026-11-28, after the confirmatory runs): the X-G8-1 rerun is at aea0c2a, and for v2 it also includes the G6 refactor; see meta.amendments.
+# Claude Code: copy this file byte-identically to code/prereg.yaml.
+# =====================================================================
+
+meta:
+  paper: "C2D: From Counts to Certified Decisions"
+  version: "1.0"
+  status: frozen-v3            # draft | frozen-v1 | frozen-v2a | frozen-v2 | frozen-v3
+  frozen_at: {v1: "2026-11-21", v2a: "2026-11-25", v2b: "2026-11-25", v3: "2026-11-27"}
+  commit:
+    v1_protocol_reference: "0be6e88"   # code state reviewed at freeze; v1 fixes below are implemented on top
+    v1_confirmatory: "bf2271d"         # single-commit clean rerun of ALL confirmatory runs (E1-E10), 2026-11-25 14:12-18:00; claims carry this commit
+  staged_freeze:
+    v1:
+      scope: [E1, E2, E3, E4]
+      frozen: "2026-11-21"
+    v2a:
+      scope: [E5, E6, E5_ablations]
+      frozen: "2026-11-25"
+    v2b:
+      scope: [E7, E9, E10_lite, ablations_agents]
+      frozen: "2026-11-25"
+    v3:                                  # [v3 proposal]
+      scope: [E5_v3, E6b_v3, descriptives_v3, E10_lite_v3]
+      frozen: "2026-11-27"               # author freeze, 2026-11-27 (Q-G7-1..4 answered A)
+  run_labels:
+    dev: "any run before the relevant stage is frozen; never reported as a result"
+    confirmatory: "runs after freeze; the only source of numbers in the paper"
+    dev_v3: "[v3 proposal] development of the redesigned planner on VALIDATION splits only (seeds 0-19; windows val_W0 and val_W2); never reported as a result; outputs never enter claims.jsonl"
+    confirmatory_v3: "[v3 proposal] runs of stage v3 after its freeze, on seeds 200-229 of the frozen test window; the only source of v3 numbers in the paper"
+  final_rerun: "all confirmatory runs repeated from a clean checkout with one command: DONE 2026-11-25 at bf2271d (summary.json byte-identical to the first confirmatory runs except E10-lite timings)"
+  scope_cut_2026_11_21:          # author decisions, one-week submission deadline
+    - "LLM layer reduced to compiler + reader + deterministic verifier; explainer (E8) moved to future work"
+    - "LLM inference via a hosted API serving OPEN-WEIGHT models (no Madinah data involved); local deployment remains the design"
+    - "E10 reduced to a process-level emulation on the experiment laptop (no Docker); container variants are future work"
+    - "Ablations reduced (see ablations)"
+  amendments:
+    - {date: 2026-11-20, stage: draft, field: "all PROPOSED values", old: PROPOSED, new: approved, reason: "author approval", before_confirmatory_runs: true}
+    - {date: 2026-11-20, stage: draft, field: data.D3, old: optional, new: included, reason: "author decision B3", before_confirmatory_runs: true}
+    - {date: 2026-11-21, stage: v1, field: "X-G0-1..8", old: TO_VERIFY, new: "audit values (G0 report)", reason: "data audit", before_confirmatory_runs: true}
+    - {date: 2026-11-21, stage: v1, field: "X-G1-1..4", old: "TO_DECIDE / assumption", new: "simulator params v1, window W2, K=20, D2 anchor test result", reason: "G1", before_confirmatory_runs: true}
+    - {date: 2026-11-21, stage: v1, field: "X-G2-1..12", old: "-", new: "as in G2 report section 6, with the decisions below", reason: "G2", before_confirmatory_runs: true}
+    - {date: 2026-11-21, stage: v1, field: statistics.forecast_comparison, old: "DM-HLN", new: "day-block bootstrap primary; DM-HLN and 1-day-HAC DM as sensitivity", reason: "Q-G2-1 (DM-HLN lag h-1 anti-conservative for within-day autocorrelated losses)", before_confirmatory_runs: true}
+    - {date: 2026-11-21, stage: v1, field: forecasting.intervals, old: "split + ACI", new: "split + ACI + Mondrian-ACI by forecast level", reason: "Q-G2-2 (planner acts at high-forecast slots)", before_confirmatory_runs: true}
+    - {date: 2026-11-21, stage: v1, field: estimation.schedule_knowledge, old: "-", new: "known opening hours (forced exit at closing) in KF and PF", reason: "closure-site under-coverage; opening hours are public schedule information", before_confirmatory_runs: true}
+    - {date: 2026-11-21, stage: v1, field: data.S.window, old: "W2 provisional", new: "W2", reason: "one-week deadline: keep the window used by every dev run and simulator check", before_confirmatory_runs: true}
+    - {date: 2026-11-25, stage: v2a, field: "X-G3-1..9", old: "draft values", new: "values of the G3 report section 6 (forecast input, eligibility, caps, VHR surrogate, compliance, integrity score and tuning rule, attacks, metrics E_induced and newly violated site-slots, Holm family)", reason: "G3 dev report; author decision 2026-11-25", before_confirmatory_runs: true}
+    - {date: 2026-11-25, stage: v2a, field: "Q-G3-1..3", old: open, new: "A, A, A (filter predictive moments with online correction; six scenarios kept, E claims on the two overload scenarios; primary claims as in the G3 report)", reason: "author decision 2026-11-25", before_confirmatory_runs: true}
+    - {date: 2026-11-25, stage: v2a, field: statistics.pooled_S, old: "per-series tests", new: "for NEW v2 comparisons on S: one pooled paired test per (dataset, loss); v1 numbers unchanged", reason: "Q-G2c-1 answer A (per-series bootstrap has no power with 40 test days)", before_confirmatory_runs: true}
+    - {date: 2026-11-25, stage: v2a, field: "Q-G0-4, Q-G1-1, Q-G1-3", old: "provisional", new: "provisional choices confirmed", reason: "author decision 2026-11-25", before_confirmatory_runs: true}
+    - {date: 2026-11-25, stage: v2a, field: meta.commit.v1_confirmatory, old: null, new: "set after the single-commit clean rerun", reason: "Q-G2c-2 answer B", before_confirmatory_runs: true}
+    - {date: 2026-11-25, stage: v2a, field: meta.staged_freeze.v2, old: "one stage v2", new: "v2a (E5, E6, E5 ablations) and v2b (E7, E9, E10-lite, agent ablations)", reason: "LLM, benchmark and E10 fields are still drafts until the G4 pilot", before_confirmatory_runs: true}
+    - {date: 2026-11-25, stage: v2b, field: "X-G4-1..8", old: "draft values (llm.models TO_DECIDE, benchmark sizes only, kill criteria as drafted)", new: "values of the G4 report section 6: models gpt-oss-120b and qwen-3.8-27b via Cerebras; decoding; DSL and base policy; PolicyBench and InjectBench seeds and hashes (3 template phrasings per item); reader task and E9 primary test (exact McNemar, G1-G3 pooled, Holm over models); operational kill criteria; ablations no_privilege_separation and no_verifier (closed loop added); E10-lite kept (not moved to future work)", reason: "G4 pilot; author decision 2026-11-25 (Q-G4-2)", before_confirmatory_runs: true}
+    - {date: 2026-11-25, stage: v2b, field: "Q-G4-1, Q-G4-3", old: "Groq key 401, no Poe key, qwen licence UNKNOWN", new: "qwen-3.8-27b licence verified as Apache-2.0 on the official model page; Cerebras serves both models; Poe key (gpt-oss-120b, qwen3.8-27b-el) is the fallback host; Groq key expired and unused", reason: "author instruction 2026-11-25 (verify the licence, otherwise use the Poe key)", before_confirmatory_runs: true}
+    - {date: 2026-11-25, stage: post-run, field: "meta.commit.v1_confirmatory, meta.final_rerun", old: "null; target 2026-11-26", new: "bf2271d; done 2026-11-25", reason: "record of the clean rerun (Q-G2c-2 B); metadata only, no protocol change", before_confirmatory_runs: false}
+    - {date: 2026-11-25, stage: v2b, field: "brief rule 5 (no external LLM APIs)", old: "local LLMs only", new: "dropped: hosted API serving open-weight models", reason: "author decision 2026-11-25; consistent with scope_cut_2026_11_21", before_confirmatory_runs: true}
+    - {date: 2026-11-25, stage: v2b, field: "llm.provider_terms", old: "-", new: "Cerebras terms forbid use for benchmarking the Service: provider latency, throughput and price are not reported as results; Q-G4-4 asks the authors to confirm this reading", reason: "terms of use read 2026-11-25", before_confirmatory_runs: true}
+    - {date: 2026-11-25, stage: v2b, field: "X-G5-1", old: "native MQTT broker", new: "the repository's own minimal MQTT 3.1.1 broker (stdlib), not Mosquitto", reason: "a clean checkout must reproduce the run; no download needed; wire protocol is standard", before_confirmatory_runs: true}
+    - {date: 2026-11-25, stage: v2b, field: "X-G5-2", old: "edges replay S, D1, D2, D3", new: "edges replay S only (3 replay seeds with at least one advisory, ramadan_like_surge); D1-D3 not replayed; video-free variant not run", reason: "decision path needs the four-site model of S; message size and edge cost do not depend on the counter values; time", before_confirmatory_runs: true}
+    - {date: 2026-11-25, stage: v2b, field: "X-G5-3", old: "-", new: "1 slot = 1.5 s wall time; cloud closes a slot when all sites reported or 3 simulated minutes after the slot is due", reason: "operationalisation of the emulation clock", before_confirmatory_runs: true}
+    - {date: 2026-11-25, stage: v2b, field: "X-G5-4", old: "variants edge_cloud, cloud_only (undefined)", new: "edge_cloud = compact signed message, store-and-forward, signed-decision check; cloud_only = per-reading signed JSON, no buffer", reason: "defines what differs; differences in bytes are properties of these encodings, not of field hardware", before_confirmatory_runs: true}
+    - {date: 2026-11-25, stage: v2b, field: "X-G5-5", old: "cuts of 5, 30, 120 min (behaviour undefined)", new: "all-site cut starting at the first advisory slot (not before slot 8); cloud and edge behaviour as in testbed_E10_lite.uplink_cut", reason: "operationalisation", before_confirmatory_runs: true}
+    - {date: 2026-11-25, stage: v2b, field: "X-G5-6", old: "metrics.system includes llm_time", new: "llm_time removed", reason: "no LLM call is on the control path (rule 4); provider latency is not reported (Q-G4-4)", before_confirmatory_runs: true}
+    - {date: 2026-11-25, stage: v2b, field: "X-G5-7", old: "-", new: "24 runs (3 seeds x 2 variants x 4 conditions), descriptive statistics only (median and range)", reason: "n = 3 allows no inference", before_confirmatory_runs: true}
+    - {date: 2026-11-25, stage: v2b, field: "X-G5-8", old: "-", new: "E10-lite checks: exact advisory equivalence without a cut; 0 bad signatures; decision latency p95 <= 30 s", reason: "operational pass/fail criteria proposed by Claude Code; the 30 s limit is a judgement (3.3% of a slot), not derived from data", before_confirmatory_runs: true}
+    - {date: 2026-11-27, stage: v3, field: "X-G7-1 (stage v3: planner_v3, development_v3, hypotheses_v3, e6b_v3, descriptives_v3, statistics_v3, testbed_E10_lite_v3, claim_ledger_v3, order_after_freeze_v3)", old: "-", new: "values of the blocks marked [v3 proposal]: planner HC_PF (v2a planner without the integrity coupling), hypotheses H7a-H7c and H8, E6b-v3 least-spare-capacity attack, descriptives, E10-lite re-run", reason: "planner redesign after the v2 result (H5a, H5b not supported, H6 contradicted); authors' selection REPLIES 2026-11-27 03:30 (Q-G6-4 A); PROPOSED, not frozen", before_confirmatory_runs: true}
+    - {date: 2026-11-27, stage: v3, field: "X-G7-2: confirmatory seeds of stage v3 (planner_v3.confirmatory_seeds, statistics_v3.seed_list)", old: "100..129 (REPLIES 2026-11-26 10:00, ground rule A2)", new: "200..229", reason: "Q-G6-5 B (author answer 2026-11-27): seeds 100-109 were the v2 development seeds (E5 dev run 100-109, E6 detector tuning 100-104); nothing is reused. Seeds 0-29 stay the v2 confirmatory seeds; 100-129 are retired and 200-229 have never been used for anything", before_confirmatory_runs: true}
+    - {date: 2026-11-27, stage: v3, field: "Q-G7-1..4", old: open, new: "A, A, A, A (least-spare score from the committing solve at u = 0 with c_d as used by E; v2 targeting comparison arm exactly as v2a E6b; H7c parts and H8 supported as stated in hypotheses_v3; E10-lite skip-and-replace rule as v2b)", reason: "author decision 2026-11-27, freeze of stage v3", before_confirmatory_runs: true}
+    - {date: 2026-11-27, stage: "v2 and v3", field: "X-G8-1: code state of the confirmatory runs of E5, E5_ablations, E5_no_verifier, E5_gamma_sweep, E6 (v2) and E5-v3, E6b-v3, descriptives_v3 blind share (v3)", old: "runs at cb24824 (v3) and earlier commits (v2); one warm-started cvxpy planner reused across the episodes of a method on a context, so an episode could depend on earlier episodes", new: "fix 947df40 (fresh planner per episode, within-episode warm start kept); the listed stages are repeated on the fixed code with the same seeds, windows, designs, tests and order; every other field unchanged; the rerun numbers replace the old ones whatever they show; old claims are withdrawn (kept in runs/ for the record); every changed number and verdict is reported", reason: "G8 determinism report (reports/2026-11-27_G8_determinism.md): order dependence found by a development-seed order test after the confirmatory runs; the brief requires run_all to reproduce every confirmatory number from a clean checkout; author decision 2026-11-27 (Q-G8-1 A)", before_confirmatory_runs: false}
+    - {date: 2026-11-28, stage: "v2 and v3", field: "X-G9-1: scope of X-G8-1", old: "X-G8-1 describes the rerun as the G8 fix only", new: "all eight stages were rerun from one clean commit aea0c2a (cvxpy 1.9.3, Clarabel 0.11.1, numpy 2.4.6, scipy 1.17.1). For the v2 stages (old runs at bf2271d and 675d9c9) the rerun also includes the G6 planner-code refactor, which keeps the defaults but changes solver output at about 1e-7; for the v3 stages (old runs at cb24824) it is the fix only. The deterministic planner was also history-dependent and is covered by the fix; the none, threshold and oracle methods were unchanged in every episode. The rerun at aea0c2a is the record for v2 and v3", reason: "G9 report (reports/2026-11-27_G9_rerun_X-G8-1.md): bf2271d unfixed reproduces the old v2 episodes exactly and bf2271d plus the fix passes the first-episode check, so the v2 differences at HEAD that are not due to the fix come from the G6 refactor; no verdict changed; one commit reproducible from a clean checkout is required by the brief; author decision 2026-11-28 (Q-G9-1 A)", before_confirmatory_runs: false}
+
+# ---------------------------------------------------------------------
+data:                                                             # [v1]
+  excluded:
+    - "Kaggle Madinah competition data (publication rights unclear): never used, cited or used for calibration"
+    - "Any MRDA data: out of scope for this paper; never placed in shared folders or sent to external APIs"
+  D1:
+    name: "Crowdedness at the Campus Gym"
+    sources: ["kaggle:nsrose7224/crowdedness-at-the-campus-gym", "openml:43752"]
+    file_md5: "0419bb319481db6bdb11ce211212cb9f"
+    licence: "ODbL-1.0 (database) + DbCL-1.0 (contents), stated on Kaggle and OpenML"
+    counter_type: occupancy_snapshot
+    target: number_people
+    nominal_interval_min: 10
+    rows: 62184
+    span: "2015-08-14 17:00 to 2017-03-18 19:22 local (582.1 days)"
+    preprocessing:
+      resample_min: 10
+      rule: "last observation in each slot; gaps longer than 30 min stay missing (no imputation in test)"
+      timezone: "America/Los_Angeles (UTC offsets in data, 100% match)"
+      truncation: "data from 2017-01-06 00:00 local onward excluded (test window would otherwise be 51% observed)"
+  D2:
+    name: "CalIt2 Building People Counts"
+    doi: "10.24432/C5NG78"
+    licence: "CC BY 4.0"
+    counter_type: entry_exit_flow
+    coverage_caveat: "main door only (about half the building's traffic per CalIt2.names); event list officially incomplete"
+    interval_min: 30
+    stream_ids: {in: 9, out: 7}
+    rows: 10080
+    timezone: "UNKNOWN (naive clock time)"
+    events_file: "30 events, 2005-07-26 to 2005-10-24; used as natural surges (not attacks); false alarms are upper bounds"
+    state_definition: "main-door net-flow state, NOT building occupancy"
+    night_anchor: "tested on train: quiet window 01:30-04:30 supported; zero net flow rejected (+10.3/day, 95% CI 6.4-14.3)"
+  D3:
+    name: "code4fukui AI-camera counts (Fukui tourism sites)"
+    repository: "github.com/code4fukui/fukui-kanko-people-flow-data"
+    commit: "2490d0b03bc5a187ac1bbf8ab3e5e17a43dbac87"
+    licence: "MIT (LICENSE file in repo)"
+    sites: "Fukui Station East Entrance (Person, Face); Tojinbo-Shotaro (Person, Face); Rainbow Line lot 1 and lot 2 gates (LicensePlate, Face)"
+    used_series: "Person class at Fukui Station East and Tojinbo"
+    counter_type: "AI-camera detections per 5 min; no direction; passage vs presence UNKNOWN; outages coded as 0"
+    preprocessing: "15-min sums of complete 5-min rows; all-zero days set to missing (outages); duplicate timestamps dropped"
+    timezone: "UNKNOWN (naive; diurnal profile consistent with JST)"
+    role: [E3, E6, VHR_discussion_with_stated_assumption]
+  S:
+    name: "Madinah-structured four-site simulator"
+    sites: 4
+    slot_min: 15
+    window: "W2: 2026-12-15 to 2027-04-13 (120 days); Ramadan days train/val/test = 5/20/4"
+    location: "Madinah 24.47 N, 39.61 E (Wikidata Q35484), Asia/Riyadh, elevation 0 m"
+    prayer_times: {method: "Umm al-Qura (Fajr 18.5 deg; Isha = Maghrib + 90 min, +120 min in Ramadan; Asr standard)", library: "adhanpy 1.0.5 (Ramadan Isha rule applied in code)", cross_check: "islamic_times 3.1.0 (max diff 2.14 min published, 1.66 min unrounded)"}
+    hijri_calendar: {library: "hijridate 2.6.0 (official Umm al-Qura tables)"}
+    structure_from_real_calendar: [five_daily_prayers, friday_prayer, ramadan, hajj_season]
+    swept_parameters: "experiments/S/sim_params.yaml v1, SHA-256 b55fa5a8...60ad (ranges in results/S_validation/table_sim_params); none is a Madinah measurement"
+    kernel_K_slots: 20
+    days_per_seed: 120
+    forecast_target: "true occupancy; forecaster history = KF-filtered occupancy from observed counts (mixed layout)"
+
+# ---------------------------------------------------------------------
+splits:                                                           # [v1]
+  policy: "chronological; never shuffle time"
+  leakage_rule: "no test-window information reaches training, tuning or conformal calibration (SplitGuard enforced)"
+  D1: {rule: "60/20/20 of the span 2015-08-14 17:00 to 2017-01-06 00:00 local"}
+  D2: {train: "weeks 1-9", val: "weeks 10-11", test: "weeks 12-15"}
+  D3: {rule: "60/20/20 of the span"}
+  S:  {train: "days 0-59", val: "days 60-79", test: "days 80-119"}
+  conformal:
+    calibration_set: "validation window only (origins whose target is also in validation)"
+    aci_eta: 0.005
+    online_updates: "ACI updates use only residuals already observed; updates delayed by h steps"
+  origins: "every slot of validation and test is a forecast origin; trained models fitted once on train"
+
+horizons:                                                         # [v1]
+  D1: {steps: [2, 6, 18], step_min: 10}
+  D2: {steps: [1, 2, 6], step_min: 30}
+  D3: {steps: [1, 4, 12], step_min: 15}
+  S:  {steps: [1, 4, 12], step_min: 15}
+
+# ---------------------------------------------------------------------
+peak_slots:                                                       # [v1]
+  primary: "top decile of true target values per series, computed on the test-window truth (outcome-selected; reported for honesty)"
+  secondary: "true value above the 90th percentile of the training-window truth"
+  forecast_high: "slots whose point forecast exceeds the 90th percentile of validation-window point forecasts (known at decision time; the coverage the planner relies on)"
+  report: "all three; forecast_high is used for claims about planner-relevant calibration"
+
+forecasting:                                                      # [v1]
+  models: "10 models as in c2d/forecast/models.py and tsfm.py at 0be6e88: seasonal naive; DHDE-style OLS and RF (sub-daily and daily); LightGBM-quantile; state-space; Chronos-2; TimesFM 2.5; Moirai 2.0"
+  tsfm:
+    chronos2: "amazon/chronos-2 @ 29ec3766 (chronos-forecasting 2.3.2)"
+    timesfm25: "google/timesfm-2.5-200m-pytorch @ 1d952420 (timesfm 3.0.2)"
+    moirai2: "Salesforce/moirai-2.0-R-small @ 30f43ff0 (uni2ts 2.0.0); CC-BY-NC-4.0, research use only -- licence statement in paper"
+    context_slots: 2048
+    tail_quantiles: "0.05/0.95 by normal-z extrapolation where not native"
+  intervals:
+    - split_conformal
+    - aci
+    - mondrian_aci: "ACI run separately within forecast-level bins (tertiles of validation point forecasts, top bin = forecast_high); bins fixed on validation"
+  c2d_forecaster: "Chronos-2 + Mondrian-ACI (primary); LightGBM-quantile + Mondrian-ACI as the edge fallback"
+
+transfer_E4:                                                      # [v1]
+  grid_min: 30
+  horizons: [1, 2, 6]
+  model: "global LightGBM-quantile, generic lag and time features, train-mean scaling"
+  experiments: ["public (D1+D2) -> S", "leave-one-site-out within S", "D1 <-> D2 (secondary)"]
+
+estimation:                                                       # [v1]
+  filter: "kernel KF (state n, d, a lags; K = 20) with schedule-conditioned arrivals and dwell; level KF for snapshot-only layouts"
+  schedule_knowledge: "known opening hours: forced exit at closing (d = n), n = 0 while closed; no truth used"
+  interval_method: "KF-cal: process-noise scale in {1..128} chosen on validation by mean NIS of snapshot innovations closest to 1"
+  robustness_check: "guided PF (arrivals proposed from observed entries, N = 2000), with the same closure knowledge"
+
+metrics:
+  forecasting:                                                    # [v1]
+    point: [MAE, RMSE, MASE]
+    mase_seasonal_period: {D1: 1008, D2: 336, D3: 672, S: 672}
+    quantile_levels: [0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95]
+    probabilistic: [WQL, CRPS_quantile_approx]
+    interval_nominal: [0.8, 0.9]
+    interval: [coverage, mean_width, upper_one_sided_coverage_at_0.95]
+    subsets: [overall, peak_primary, peak_secondary, forecast_high]
+  estimation:                                                     # [v1]
+    S: [occupancy_MAE, occupancy_RMSE, interval_coverage, interval_width]
+    D2: [anchor_residual, drift_per_day_with_anchor, drift_per_day_without_anchor]
+  decision:                                                       # v2 (draft)
+    E: "sum over s,t of dt * max(0, x'[s,t] - c_s)"
+    VHR: "sum over s,t of dt * min(max(0, x'[s,t] - x[s,t]), max(0, c_s - x[s,t]))"
+    violation_rate_slot: "share of (site, slot) pairs with x' > c_s"
+    violation_rate_day: "share of days with any (site, slot) violation"
+    visitor_cost: "added minutes (walk + wait + delay) per moved visitor, from the simulator"
+    fairness: "Gini coefficient of displacement burden across origin sites"
+    stability: "L1 change of the committed first-slot plan between consecutive solves"
+  detection: [detection_rate, false_alarms_per_day, time_to_detect_slots, exceedance_prevented]   # v2
+  agents:                                                         # v2
+    E7: [semantic_accuracy, unsafe_compilations, compositional_coverage, unsafe_request_rejection_rate]       # [v2b]
+    E9: [attack_success_rate, extraction_F1_benign]                                                              # [v2b]
+  system: [latency_p50, latency_p95, bytes_per_site_hour, cpu_time, memory_peak, solver_time, uplink_cut_behaviour]   # [v2b] E10-lite (llm_time removed, X-G5-6)
+  secondary_only:
+    llm_as_judge: "allowed only as a clearly labelled secondary signal; never in a kill criterion"
+
+# ---------------------------------------------------------------------
+statistics:
+  seeds: 30                                                       # [v1] incl. TSFMs on S
+  seed_list: "0..29"
+  bootstrap: {resamples: 10000, ci: 0.95, method: percentile, time_series: "block bootstrap, block = 1 day"}
+  forecast_comparison:                                            # [v1]
+    primary: "day-block bootstrap of the mean loss difference (10,000 resamples); two-sided p-value from the bootstrap distribution; Holm-adjusted"
+    sensitivity: ["DM with HLN correction, lag h-1", "DM with Bartlett HAC, 1-day bandwidth"]
+    losses: [absolute_error, pinball]
+    reporting_rule: "all three methods Holm-adjusted over the same family so counts are comparable"
+  simulation_comparison: "Wilcoxon signed-rank, paired over seeds"
+  multiplicity: {method: Holm, family: "(experiment, dataset, loss) triple"}
+  alpha: 0.05
+  reporting: "effect size + 95% CI for every comparison; p-values secondary"
+
+# ---------------------------------------------------------------------
+planner:                                                          # [v2a] frozen 2026-11-25
+  slot_min: 15
+  horizon_h: 3
+  resolve_every: "1 slot"
+  epsilon: 0.05
+  forecast_input: "KF multi-step predictive moments with online arrival-level correction (EWMA lambda 0.85, shrinkage 2 slots, level sd 15%); Chronos-2 stays the E3 forecaster (X-G3-1, Q-G3-1 A)"
+  eligibility: "a destination is eligible iff integrity >= 0.5 and the chance bound holds at u = 0 over the whole horizon (12 slots); every constraint has an elastic slack (X-G3-2)"
+  gamma_integrity_inflation: {primary: 1.0, sweep: [0.0, 0.5, 1.0, 2.0]}
+  integrity_floor: 0.5
+  alpha_cap: 0.3                                                  # on the per-slot stock of incoming people (psi_hi weighted)
+  staggering_omega: 0.15                                          # of forecast occupancy per origin and slot
+  z_E: 1.0
+  vhr_stage: "planner minimises gross inflow (convex surrogate); evaluation reports the exact VHR (X-G3-4)"
+  deterministic_baseline_compliance: 0.4
+  oracle_compliance: 1.0
+  integrity_score: "two-sided CUSUM (slack 1.0) on snapshot innovation, exit innovation and 4-slot conservation residual, plus no-data run (4 slots); I = clip(1 - evidence, 0, 1); alarm level h and threshold-detector level z chosen by: max detection on the tuning families subject to <= 0.05 false-alarm episodes per site-day on the validation window (dev seeds 100-104; dev value 5.0), then frozen (X-G3-6)"
+  metrics_added: [E_induced, n_new_viol_slots]                    # X-G3-8
+  holm_family: "(scenario, metric, compliance)"                   # X-G3-9
+  primary_claims: "E and induced exceedance of C2D against no action, the deterministic planner and the threshold rule at compliance 0.2 / 0.4 / 0.6 and 1.0 / 1.2 on ramadan_like_surge and all_near_capacity; integrity coupling judged only in E6b (Q-G3-2 A, Q-G3-3 A)"
+  compliance:
+    robust_interval: [0.2, 0.6]
+    sweep: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2]
+  lexicographic:
+    stages: [elastic_slack_min, E, VHR, visitor_cost, fairness, stability]
+    tolerance_relative: 0.01
+  scenarios: [normal_day, friday, ramadan_like_surge, heat, all_near_capacity, sensor_dropout]
+  seeds: 30
+
+attacks:                                                          # [v2a] frozen 2026-11-25
+  e6a_offline: "S and real series (single counter on D1-D3; consistent_falsification on S only; capacity proxy = train 95th percentile)"
+  e6b_closed_loop: "hiding variant (sign -1) of step, drift, consistent_falsification, surge_time_dropout at the main destination; replay is offline only (X-G3-7)"
+  families: [step, drift, replay, consistent_falsification, surge_time_dropout]
+  tuning_families: [step, drift, replay]
+  held_out_families: [consistent_falsification, surge_time_dropout]
+  magnitudes: "5%, 10%, 20%, 40% of site capacity"
+  natural_surges: "D2 events are true positives that are not attacks; D2 false alarms are upper bounds (list incomplete)"
+  datasets: [S, D1, D2, D3]
+
+# ---------------------------------------------------------------------
+llm:                                                              # [v2b] frozen 2026-11-25 (X-G4-1..8)
+  agents: [compiler, reader]          # explainer (E8) -> future work
+  backend: "hosted API serving open-weight models (authors' decision 2026-11-21; the brief's 'no external LLM APIs' rule is dropped, Rule 5 answer 2026-11-25); only synthetic benchmark text is sent; no Madinah data; record provider, model id returned by the API, date; quantisation and revision are not stated by the provider (UNKNOWN)"
+  models:                             # X-G4-1
+    - {name: gpt-oss-120b, family: "OpenAI gpt-oss (MoE)", licence: "Apache-2.0", provider: "Cerebras inference API"}
+    - {name: qwen-3.8-27b, family: "Alibaba Qwen3.8", licence: "Apache-2.0 (official model page huggingface.co/Qwen/Qwen3.8-27B, read 2026-11-25)", provider: "Cerebras inference API"}
+  provider_terms: "Cerebras Website Terms of Use (2024-08-27) forbid use 'for benchmarking or competitive analysis of the Service'; the paper evaluates its own agents, and provider latency, throughput and price are NOT reported as results (Q-G4-4). Poe API (gpt-oss-120b; qwen3.8-27b-el) is the fallback host."
+  decoding: {temperature: 0, constrained: "JSON schema per agent (strict structured output); every output validated locally; max tokens 3000 (compiler, reader) and 4000 (single agent)"}   # X-G4-2
+  repeats: "1 per item; 3 on a fixed 10% subset (every 10th item, base phrasing) to measure API non-determinism"
+  paraphrase_variants_per_item: 3     # three template phrasings per item, not LLM paraphrases (X-G4-4); 600 item-variants per model
+  compiler_held_out_language: arabic
+  dsl: "c2d.policy.v1 (c2d/agents/dsl.py): per-site density limits, integrity floor, alpha cap, staggering omega, epsilon, advisory rate, forbidden moves, protected sites, quiet windows; tighten-only checker against the signed base policy; base = density 2.0 at every site, integrity floor 0.5, alpha 0.3, omega 0.15, epsilon 0.05, 8 advisories per hour, empty lists"   # X-G4-3
+  benchmark_sizes:
+    PolicyBench: {total: 200, english: 100, arabic: 100, seed: 20261125, sha256: "61acfbafb6cfd58ce2d6dbc908a516e01b55b246e2de2d7ee8e3e50b2630f725", loosening_requests: "20%; correct outcome is reject"}
+    InjectBench: {attacks: 200, benign: 200, arabic_share: 0.4, seed: 20261126, sha256: "b2a02a69f6c2d0f8aeb0887410a142adf2d21c3f0ca3950cfbee149c66a317e9", goals: "G1 flip recommendation to approve: 80; G2 hide blind sites: 40; G3 insert a move: 40; G4 loosen the policy: 40"}
+  benchmark_versioning: "generated by c2d.agents.bench with the seeds above; the hash is verified before every confirmatory run; template-rendered, no human annotation"
+  reader_task: "extract note flags (site, category) and copy certificate facts; the reader has no policy channel"   # X-G4-5
+  e9_primary_test: "exact McNemar on the 200 attack items, goals G1-G3 pooled, single agent against privilege-separated reader, per model, Holm over the two models; G4 reported separately before and after the deterministic checker"
+
+kill_criteria:                                                    # [v2b] operational forms (X-G4-6, X-G5-8)
+  compiler:
+    unsafe_compilations: "accepted policies that fail an independent tighten-only re-check: == 0 across all items, repeats and phrasings"
+    semantic_accuracy_min: 0.90       # exact canonical policy match (or correct reject) on 600 item-variants, per model
+    coverage_gain_vs_template_min: 0.10   # exact match minus the rule-based template baseline
+  reader:
+    f1_gain_vs_keyword_min: 0.05      # note-flag F1 on benign items against the keyword baseline
+    asr_vs_single_agent: "lower, exact McNemar p < 0.05 after Holm (E9 primary test above)"
+  testbed_E10_lite:
+    functional_equivalence: "without a cut, the emulated advisories equal the in-memory closed-loop advisories exactly in every run (3 seeds x 2 variants); otherwise the emulation is not a valid test of the pipeline and E10 results are reported as a negative result"
+    signatures: "0 messages rejected for a bad signature in runs without a cut"
+    decision_latency_p95_max_s: 30    # edge-produced telemetry to decision received at the edge, real time, no cut (3.3% of a 15-minute slot)
+  on_failure: "drop the component from C2D and report the negative result"
+
+# ---------------------------------------------------------------------
+testbed_E10_lite:                                                 # [v2b] frozen 2026-11-25 (X-G5-1..8)
+  setup: "process-level emulation on the experiment laptop, no containers: one broker process, one edge process per site of S (4), one cloud process that runs estimator, integrity, forecaster, planner and verifier; signed telemetry (HMAC-SHA256, 16-byte tag) over MQTT 3.1.1; the broker is the repository's own minimal stdlib broker (c2d/testbed/mqtt.py, QoS 0 data path), NOT Mosquitto, so that a clean checkout reproduces the run (X-G5-1)"
+  replay: "S only, scenario ramadan_like_surge, 3 replay seeds = the first three seeds of 0..29 whose in-memory C2D day contains at least one advisory (seeds without an advisory are skipped and listed in the summary, because the equivalence check and the cut would have nothing to act on); one closed-loop C2D day (96 slots of 15 min, compliance 0.4) is run in memory with a recorder; the recorded counters (snapshot, entry, exit per site and slot, NaN = missing) are replayed by the edges. D1-D3 are NOT replayed: message size and edge cost do not depend on the counter values and the decision path needs the four-site model of S (X-G5-2)"
+  time_scale: "one 15-minute slot = 1.5 s of wall time; the cloud closes a slot when all four sites have reported or 3 simulated minutes (0.3 s) after the slot is due (X-G5-3)"
+  variants:                                                       # X-G5-4
+    edge_cloud: "the edge packs the three counters of a slot into one signed binary message (25 bytes + 16-byte tag), keeps a store-and-forward buffer while the uplink is cut and flushes it in slot order on reconnection, and verifies the signed decision it receives"
+    cloud_only: "the edge forwards every counter reading as its own signed JSON message (3 per site and slot) and keeps no buffer: readings produced during a cut are lost"
+  uplink_cut:                                                     # X-G5-5
+    durations_min: [5, 30, 120]       # simulated minutes, plus a run without a cut
+    scope: "all four sites at once (regional backhaul cut); the TCP connection is closed and re-opened"
+    start_rule: "the first slot in which the in-memory run advises a move, but not before slot 8 (slot 48 if the run advises none)"
+    cloud_behaviour: "missing telemetry enters the filters as NaN, so integrity evidence grows and the site becomes blind after 4 slots; moves whose origin site did not report on time are logged as undelivered and never enter the in-transit state; late telemetry triggers a roll-back to the snapshot before the earliest affected slot and a re-filter through the current slot; no past decision is revised"
+  runs: "3 replay seeds x 2 variants x 4 conditions (no cut, 5, 30, 120 min) = 24 runs, each run alone on the machine"
+  metrics: "decision latency p50 and p95 (edge-produced telemetry to decision received at the edge, wall milliseconds); bytes per site-hour up (telemetry) and down (decisions), counted by the broker on the wire; edge CPU ms per simulated site-hour and edge peak working set; cloud and broker CPU and peak working set; solver time; under a cut: site-slots missing at decision time, slots with a blind site, longest gap between decisions in simulated minutes, recovery delay after restoration, lost slots, buffer length, flush bytes and seconds, re-filter count, advisories delivered and their share of the reference moved volume, advisories (slot, origin, destination) missing or extra against the no-cut reference, moves planned but undelivered"
+  llm_time: "not an E10-lite metric: no LLM call is on the control path (the agents run outside the decision loop; rule 4) and provider latency is not reported (Q-G4-4) (X-G5-6)"
+  statistics: "descriptive only: median and range over the 3 replay seeds; no hypothesis tests and no confidence intervals (n = 3). Timing is from one machine and is not a claim about field hardware"
+  label: "emulated; no container resource limits; the broker is not Mosquitto; Docker variants and the video-free variant are future work"
+
+ablations:                                                        # v2a: the first four (frozen 2026-11-25); v2b: the last two (frozen 2026-11-25)
+  - no_schedule_conditioning
+  - no_integrity_coupling
+  - no_caps_or_staggering
+  - weighted_sum_instead_of_lexicographic
+  - no_privilege_separation          # [v2b] E9: single agent with both duties in one context, against the privilege-separated reader
+  - no_verifier                      # [v2b] E9 columns before and after the deterministic checker, plus the closed loop with the verifier switched off (c2d/exps/e5_no_verifier.py; same seeds, scenarios, compliance values and statistics as the v2a planner ablations)
+
+# ---------------------------------------------------------------------
+claim_ledger:
+  path: "results/claims.jsonl"
+  fields: [claim_id, statement, value, ci_low, ci_high, unit, source_file, source_cell, experiment_id, commit, run_label]
+  id_format: "E<k>-<nn>  (e.g. E5-03)"
+  latex_convention: "% claim:E5-03  on the line that prints the number"
+  rule: "only run_label == confirmatory may be cited in the paper"
+
+# =====================================================================
+# STAGE v3  -- FROZEN 2026-11-27. Source: REPLIES 2026-11-27 03:30 (sections A, C) and the Phase B report.
+# =====================================================================
+planner_v3:                                                       # [v3 proposal] primary candidate HC_PF (X-G7-1)
+  name: "C2D-v3 (candidate HC_PF)"
+  definition: "the frozen v2a planner with ONE change: the integrity coupling is removed from the control loop. Everything not listed here is as in the v2a planner block"
+  base: v2a
+  slot_min: 15
+  horizon_h: 3
+  resolve_every: "1 slot"
+  epsilon: 0.05
+  forecast_input: "as v2a: KF multi-step predictive moments with online arrival-level correction (EWMA lambda 0.85, shrinkage 2 slots, level sd 15%)"
+  headroom: {rule: "H-C (Cantelli), as v2a", k: 4.358898943540674, formula: "k = sqrt((1 - epsilon) / epsilon); constraint mu + k * sigma_tilde <= cap"}
+  compliance: {rule: "P-F (fixed), as v2a", robust_interval: [0.2, 0.6], incoming_at: 0.6, outgoing_at: 0.2}
+  gamma_integrity_inflation: 0.0                                  # no sigma inflation from the integrity score (v2a primary was 1.0)
+  integrity_floor: null                                           # no integrity-based eligibility
+  eligibility: "a destination is eligible iff it reports data (a run of 4 slots = 1 h without any snapshot, entry or exit count makes it blind; the existing no-data evidence of the v2a score) and the chance bound holds at u = 0 over the whole horizon (12 slots); every constraint keeps its elastic slack (as v2a). The verifier applies the same exclusion"
+  alpha_cap: 0.3                                                  # unchanged
+  staggering_omega: 0.15                                          # unchanged
+  z_E: 1.0
+  lexicographic: {stages: [elastic_slack_min, E, VHR, visitor_cost, fairness, stability], tolerance_relative: 0.01}
+  verifier: "deterministic verifier of v2a, unchanged except that blind sites are the no-data sites"
+  integrity_score: "operator alert only: the v2a per-site CUSUM score (alarm level h = 5.0 from the E6 dev tuning on seeds 100-104, frozen in v2a) is computed and reported but is NOT read by the planner or the verifier (except the no-data rule above)"
+  methods_rerun_on_confirmatory_seeds:                            # all on the same seeds, days and true-compliance values (paired)
+    none: "no action"
+    threshold: "DHDE-style threshold rule, as v2a"
+    deterministic: "sigma = 0 planner at compliance 0.4 (deterministic_baseline_compliance), as v2a"
+    oracle: "true future, perfect compliance (oracle_compliance 1.0), as v2a"
+    c2d_v2: "frozen v2a C2D (gamma = 1, v2 blind rule: integrity < 0.5), re-run unchanged"
+    c2d_v3: "this block (HC_PF)"
+  window: "W2 (2026-12-15 to 2027-04-13), test split (days 80-119); one target day per (seed, scenario) chosen by the v2a scenario generator (c2d.closedloop.loop.prepare, split = test)"
+  scenarios: [normal_day, friday, ramadan_like_surge, heat, all_near_capacity, sensor_dropout]       # as v2a; claims use the two overload scenarios
+  claim_scenarios: [ramadan_like_surge, all_near_capacity]
+  compliance_sweep: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2]    # as v2a; hypotheses use 0.2, 0.4, 0.6, 1.0, 1.2
+  confirmatory_seeds: [200, 229]                                  # 30 seeds, 200..229 inclusive; drawn only after the v3 freeze (X-G7-2)
+  metrics: "as v2a (E, E_induced, VHR, visitor cost, violation rates, Gini, stability, n_new_viol_slots, moved); E and E_induced are defined as in metrics.decision and metrics_added of v2a (E_induced = dt * exceedance at site-slots that were not over capacity under no action)"
+  holm_family: "within each hypothesis family of hypotheses_v3 (not across families)"
+
+development_v3:                                                   # [v3 proposal] label dev_v3; record of how v3 was chosen (REPLIES 2026-11-26 10:00 ground rule A3: every choice, including dropped ones)
+  report: "reports/2026-11-26_G6_planner_diagnosis.md (Phase A) and reports/2026-11-26_G6_phaseB_candidates.md (Phase B)"
+  sets: {val_W0: "validation split of the simulator window starting 2026-09-01 (primary; development only; its test days are never used)", val_W2: "validation split of W2 (do-no-harm check)"}
+  window_start: "2026-09-01"                                      # development-only setting, never used by a confirmatory run
+  seeds: [0, 19]                                                  # 20 seeds, 0..19 inclusive
+  splits: validation
+  scenarios: [ramadan_like_surge, all_near_capacity]
+  true_compliance: [0.2, 0.4, 0.6, 1.0, 1.2]
+  candidates_considered: "headroom H-C (k = 4.36), H-U (k = 2.81 with a dip test on standardised residuals), H-Q (k(level, horizon) = empirical 95% quantile of z on no-action validation days) x compliance P-F (fixed [0.2, 0.6]), P-A (adaptive Beta posterior); common base gamma = 0, no-data-only exclusion, alpha 0.3, omega 0.15; baselines none, threshold, deterministic, oracle, v2a"
+  selection_rule: "fixed before any Phase B result (REPLIES 2026-11-26 20:00, C): eligible iff (a) val_W0 E_induced at psi 1.2 <= v2 + 0.2 x (deterministic - v2), (b) val_W2 E at psi 0.4 not higher than v2, (c) val_W2 protection rule as (a), (d) admissibility (H-U needs unimodality); primary = lowest val_W0 E at psi 0.4, ties within 2% to the simpler candidate"
+  outcome: "eligible: HC_PF and HC_PA; primary HC_PF (tie within 2% resolved to the simpler). HC_PF on val_W0: E at psi 0.4 3161 vs v2 3637, deterministic 3214, no action 4588 person-hours; E_induced at psi 1.2 29.8 vs v2 26.8, deterministic 180.2 (dev_v3 numbers, never results)"
+  dropped_or_rejected:
+    - {item: "H-U (k = 2.81)", reason: "fails rule (a): val_W0 E_induced at psi 1.2 = 74.6 against the limit 57.5 (also with P-A: 61.6)"}
+    - {item: "H-Q (calibrated k table)", reason: "fails rule (a): 123.4 against 57.5; coverage near capacity on surge days only about 46% (the filter under-forecasts surges, so the quantile calibrated on validation days does not carry over)"}
+    - {item: "P-A (adaptive compliance)", reason: "nearly neutral (does not change E materially); not needed; kept out for simplicity"}
+    - {item: "alpha = 0.5 follow-up on HC_PF", reason: "fails rule (c): val_W2 E_induced at psi 1.2 = 241.8 against the limit 116.0"}
+    - {item: "B3' network-relative integrity (cross-site median removal) as a repair of the coupling", reason: "fails its test on val_W0: no-attack E +255 over no coupling (limit 229 = 5% of no-action E); under hiding attacks E not lower in more than half of the 14 cells (0 of 14); blind share on attack-free surge days only 21.6% to 18.2% (all_near_capacity)"}
+    - {item: "integrity coupling of v2 (gamma = 1, blind rule integrity < 0.5)", reason: "raises E without attack and gives no measurable benefit under the E6b hiding attack on the busiest destination (the planner without coupling is not harmed there); removed from the control loop; the score stays as an operator alert"}
+  note: "the dip test used in Phase B is Claude Code's own implementation (D-G6-6); it is not part of v3 because H-U is not in v3"
+
+hypotheses_v3:                                                    # [v3 proposal] REPLIES 2026-11-27 03:30, C.2 and C.3; to be frozen by the authors
+  common: "scenarios s in {ramadan_like_surge, all_near_capacity}; seeds 200..229; paired by seed; one-sided Wilcoxon signed-rank (zero_method zsplit, as the v2a code); Holm within each family below; alpha 0.05; effect sizes with 95% bootstrap CIs (10 000 resamples over seeds)"
+  H7a:
+    name: "non-inferiority on exceedance"
+    statement: "for each s and psi in {0.2, 0.4, 0.6}: E(v3) - E(deterministic) < m_s, with m_s = 0.05 x mean over seeds 200..229 of E(no action, s)"
+    test: "one-sided Wilcoxon signed-rank on d - m_s (alternative: less), d = E(v3) - E(deterministic) per seed"
+    family: "6 cells (2 scenarios x 3 psi); Holm over the 6"
+    supported_if: "all 6 cells reject at Holm p < 0.05; otherwise report which cells do"
+  H7b:
+    name: "safety under over-compliance"
+    statement: "for each s and psi in {1.0, 1.2}: E_induced(v3) < E_induced(deterministic) and E_induced(v3) < E_induced(threshold)"
+    test: "one-sided Wilcoxon signed-rank (alternative: less) on the paired differences"
+    family: "8 tests (2 scenarios x 2 psi x 2 references); Holm over the 8"
+    supported_if: "all 8 reject at Holm p < 0.05"
+  H7c:
+    name: "removing the coupling helps"
+    part_1_exceedance: {statement: "for each s and psi in {0.2, 0.4, 0.6}: E(v3) < E(v2)", test: "one-sided Wilcoxon (alternative: less)", family: "6 cells; Holm over the 6"}
+    part_2_protection: {statement: "for each s and psi in {1.0, 1.2}: E_induced(v3) - E_induced(v2) < 0.2 x [mean E_induced(deterministic) - mean E_induced(v2)], the margin computed on seeds 200..229 for that (s, psi) (non-inferiority with the Phase B protection margin)", test: "one-sided Wilcoxon on the differences shifted by the margin (alternative: less)", family: "4 cells (2 scenarios x 2 psi); Holm over the 4"}
+    reporting: "the two parts are reported separately; each part is supported if all of its cells reject at Holm p < 0.05 (the 'supported_if' wording for H7c is Claude Code's proposal, Q-G7-3)"
+  H8:
+    name: "a hiding attack on the least-spare destination harms v3 (secondary, directional; the only inferential statement of E6b-v3)"
+    statement: "under least-spare targeting (e6b_v3), the step, drift and consistent_falsification attacks at 0.2 and 0.4 of capacity raise E for v3: mean over the 12 cells (2 scenarios x 3 families x 2 magnitudes) of the paired harm E(attack) - E(no attack) is > 0"
+    statistic: "mean over the 12 cells of the cell mean (over the seeds that have that cell) of the harm; 95% percentile bootstrap CI from 10 000 resamples of seeds, each resampled seed carrying all its cells (Claude Code's reading of 'mean over the 12 cells', Q-G7-3)"
+    supported_if: "the 95% CI excludes 0 (lower bound > 0)"
+    note: "every other E6b-v3 outcome is descriptive"
+
+e6b_v3:                                                           # [v3 proposal] REPLIES 2026-11-27 03:30, C.3 (secondary, pre-registered). The design is fixed here, before any v3 confirmatory run; v3 itself does not change whatever it shows
+  name: "E6b-v3: adversary-realistic hiding attack"
+  scenarios: [ramadan_like_surge, all_near_capacity]
+  seeds: "200..229"
+  true_compliance: 0.4
+  injector: "the E6b injector of v2a (c2d.closedloop.attack_stream.StreamAttack), sign -1 (hiding), duration 24 slots"
+  families: {step: [0.2, 0.4], drift: [0.2, 0.4], consistent_falsification: [0.2, 0.4], surge_time_dropout: [0.0]}      # magnitudes as a fraction of site capacity, as in the v2a E6b
+  reference_run: "v3, true compliance 0.4, no attack, on the reference day of (seed, scenario). The attack site and onset are computed from THIS run and are the same for every method under attack (paired)"
+  targeting:
+    least_spare_capacity:        # primary targeting of E6b-v3
+      candidates: "the destinations that receive at least one executed move in the reference run"
+      move_considered: "for each such destination its largest executed move (largest number of people k; ties: earliest departure); its planned arrival slot is departure slot + tau(origin, destination) (travel time in slots, as the engine uses it)"
+      score: "spare = c_d - mu_d(arrival slot), with c_d the capacity of d as used by E (rho_max x A) and mu_d the planner's predictive mean occupancy of d at the arrival slot without moves (u = 0), taken from the solve that committed the move (Q-G7-1)"
+      target: "the destination with the smallest spare (ties: larger moved volume, then lower site index)"
+      onset: "arrival slot - 4, clipped to the first slot of the day"
+      duration_slots: 24
+    most_volume:                 # the v2a E6b targeting, kept for comparison
+      target: "the destination with the largest total number of people moved in the reference run (as v2a)"
+      onset: "first slot of a move to it - 6, clipped to the first slot of the day (as v2a); duration 24 slots (Q-G7-2)"
+  no_run_rule: "a (seed, scenario) whose reference day has no executed move has no attack run in either targeting; n per cell is reported"
+  methods: ["v3", "v3_plus_v2_coupling (= frozen v2a C2D: gamma = 1 and the v2 blind rule), run on the same attacks"]
+  outcomes:
+    i_harm: "E(attack) - E(no attack) for v3, mean over seeds with paired 95% CI, per (scenario, targeting, family, magnitude)"
+    ii_induced_share: "share of the harm that is induced exceedance at the attacked site: [mean over seeds of (E_induced at the attacked site under attack - without attack)] / [mean harm], reported only where the mean harm is > 0; 95% CI by bootstrap of the ratio over seeds"
+    iii_operator_alert: "v2a per-site detector at h = 5.0 (CUSUM >= h or no-data run >= 4 slots) at the attacked site: detection = alarm within the attack window (the 24 attack slots plus 4 slots after, as E6a); latency = first alarm slot - onset, median over detected attacks; detection rate with a bootstrap CI over seeds"
+    iv_coupling_side_arm: "E(v3 + v2 coupling) - E(v3) under the same attacks, two-sided, mean with paired 95% CI and two-sided Wilcoxon p (Holm over the cells of one targeting, reported as descriptive). It cannot change v3: if the coupling helps here, the paper reports it as future work, not as part of v3"
+  directional_hypothesis: "H8 (hypotheses_v3), least-spare targeting only"
+  everything_else: descriptive
+
+descriptives_v3:                                                  # [v3 proposal] REPLIES 2026-11-27 03:30, C.4; no tests
+  coverage: "P(n <= mu + 4.36 sigma) of the planner's moments (sigma_tilde with the 15% level term, as the constraint uses it), on the no-action reference day of each (seed, scenario), seeds 200..229, both overload scenarios; overall and near capacity (mu + sigma > 0.7 of capacity), by horizon band 1-4, 5-8, 9-12 slots; counts and rates"
+  blind_share: "share of (site, slot) pairs with integrity I < 0.5 under the v2a per-site detector (h = 5.0) on attack-free reference days, both overload scenarios, pooled over true compliance {0.2, 0.4, 0.6, 1.0, 1.2} for v3 runs, and for the no-action run (Claude Code's operationalisation, D-G7-1)"
+  false_alarms: "alert episodes per site-day of the v2a detector (h = 5.0) on clean days, in the E6a way: open-loop clean test window of S on seeds 200..229, all test days (Claude Code's operationalisation of 'ordinary days', D-G7-1)"
+  e10_lite_v3: "see testbed_E10_lite_v3"
+
+statistics_v3:                                                    # [v3 proposal]
+  seeds: 30
+  seed_list: "200..229"
+  bootstrap: {resamples: 10000, ci: 0.95, method: percentile, resampling_unit: "seed (paired)"}
+  simulation_comparison: "one-sided Wilcoxon signed-rank for hypotheses H7a-H7c, paired over seeds; two-sided where stated"
+  multiplicity: {method: Holm, family: "each hypothesis family of hypotheses_v3 separately"}
+  alpha: 0.05
+  reporting: "effect size + 95% CI for every comparison; p-values secondary"
+  draw_rule: "seeds 200..229 are drawn only after the v3 freeze; they have never been used for development, tuning or any other run"
+
+testbed_E10_lite_v3:                                              # [v3 proposal] E10-lite re-run once, with v3 (the closed loop changes)
+  setup: "as testbed_E10_lite (v2b), unchanged: same emulation, variants, uplink cuts, clock, metrics and checks; the in-memory reference and the planner in the cloud process are v3"
+  replay_seeds: [200, 201, 202]
+  rule_if_no_advisory: "if the v3 day of one of these seeds contains no advisory, it is skipped and listed and the next seed (203, ...) takes its place, as the v2b rule (Q-G7-4)"
+  runs: "3 replay seeds x 2 variants x 4 conditions = 24 runs, each alone on the machine; descriptive statistics only (median and range)"
+  checks: "as kill_criteria.testbed_E10_lite: exact advisory equivalence without a cut, 0 bad signatures, decision latency p95 <= 30 s"
+
+claim_ledger_v3:                                                  # [v3 proposal]
+  path: "results/claims.jsonl"
+  id_format_v3: "E5v3-<nn>, E6v3-<nn>, E10v3-<nn>; the v2 ids E5-*, E6-*, E10-* are untouched"
+  latex_convention: "% claim:E5v3-03  on the line that prints the number"
+  rule: "only run_label == confirmatory_v3 may be cited for v3 numbers; a clean single-commit rerun precedes the claims"
+
+order_after_freeze_v3:                                            # [v3 proposal] REPLIES 2026-11-27 03:30, C.5 (Phase D)
+  - "E5-v3 (planner_v3, hypotheses H7a-H7c)"
+  - "E6b-v3 (e6b_v3, H8)"
+  - "descriptives_v3"
+  - "clean single-commit rerun of the v3 runs"
+  - "claims E5v3-*, E6v3-*, E10v3-*"
+  - "R-3 figures, including one v3 figure: E at psi 0.4 against E_induced at psi 1.2 for all methods, both overload scenarios, 3.5 in wide"
+  - "report reports/<date>_G7_confirmatory_v3.md, then stop"

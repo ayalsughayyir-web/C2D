@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "c2d"
+version = "0.0.1"
+description = "C2D: From Counts to Certified Decisions (code for the IEEE IoT-J paper)"
+requires-python = "==3.11.*"
+# Direct dependencies, pinned. The full transitive lock is requirements.lock (pip freeze).
+# Heavy dependencies (torch, TSFMs, LLM engine) are pinned when introduced (G2 / G4a).
+dependencies = [
+  "numpy==2.4.6",
+  "pandas==3.1.1",
+  "scipy==1.17.1",
+  "PyYAML==6.0.3",
+  "matplotlib==3.11.2",
+  "statsmodels==0.15.0",
+  "scikit-learn==1.9.1",
+  "lightgbm==4.7.0",
+  "cvxpy==1.9.3",
+  "clarabel==0.11.1",
+  "pyarrow==26.0.1",
+  "requests==2.34.2",
+  "adhanpy==1.0.5",
+  "islamic_times==3.1.0",
+  "hijridate==2.6.0",
+  "holidays==0.109",
+]
+
+[project.optional-dependencies]
+test = ["pytest==9.2.0"]
+# GPU / TSFM stack (G2). torch comes from https://download.pytorch.org/whl/cu126 (CUDA 12.6 build, covers sm_75).
+tsfm = ["torch==2.14.1", "chronos-forecasting==2.3.2", "timesfm==3.0.2"]
+# Moirai 2.0 runs in a SEPARATE env (.venv-moirai): uni2ts==2.0.0 pins numpy~=1.26 and torch<2.5.
+# See requirements-moirai.lock (torch==2.4.1 from https://download.pytorch.org/whl/cu124).
+
+[tool.setuptools.packages.find]
+include = ["c2d*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
