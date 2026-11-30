@@ -1,0 +1,19 @@
+# Environments
+.venv/
+.venv-moirai/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# Data and runs never enter git (brief ยง2)
+data/raw/
+data/processed/
+runs/
+cache/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
