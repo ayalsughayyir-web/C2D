@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import time
 from pathlib import Path
@@ -29,7 +30,8 @@ MODELS = {
     "timesfm25": {"repo": "google/timesfm-2.5-200m-pytorch", "revision": "1d952420fba87f3c6dee4f240de0f1a0fbc790e3", "licence": "Apache-2.0"},
     "moirai2": {"repo": "Salesforce/moirai-2.0-R-small", "revision": "30f43ff08c8494f4943ae1521e9d4e94a0fbb389", "licence": "CC-BY-NC-4.0 (research use only)"},
 }
-MOIRAI_PY = REPO_ROOT / ".venv-moirai" / "Scripts" / "python.exe"
+_MOIRAI_VENV = REPO_ROOT / ".venv-moirai"
+MOIRAI_PY = _MOIRAI_VENV / "Scripts" / "python.exe" if os.name == "nt" else _MOIRAI_VENV / "bin" / "python"
 
 
 def contexts(fs: ForecastSeries, origins: np.ndarray, L: int = CONTEXT_LEN) -> np.ndarray:
@@ -58,9 +60,12 @@ def to_prereg_levels(q: np.ndarray, levels: np.ndarray) -> np.ndarray:
 
 
 def _chronos2(ctxs: list[np.ndarray], H: int):
+    import torch
     from chronos import Chronos2Pipeline
     m = MODELS["chronos2"]
-    pipe = Chronos2Pipeline.from_pretrained(m["repo"], revision=m["revision"], device_map="cuda")
+    # the reported runs used a GPU; CPU is a fallback so the pipeline also runs without one
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    pipe = Chronos2Pipeline.from_pretrained(m["repo"], revision=m["revision"], device_map=device)
     res = []
     for c in ctxs:
         out = []

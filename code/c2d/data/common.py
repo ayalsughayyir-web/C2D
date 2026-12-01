@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -19,8 +20,13 @@ def download(url: str, dest: Path, expected_md5: str | None = None) -> dict:
     dest.parent.mkdir(parents=True, exist_ok=True)
     if not dest.exists():
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-        with urllib.request.urlopen(req, timeout=300) as r, open(dest, "wb") as f:
-            f.write(r.read())
+        try:
+            with urllib.request.urlopen(req, timeout=300) as r:
+                payload = r.read()
+        except urllib.error.URLError as e:
+            # a plain error (the HTTP one holds an open stream and cannot cross a process pool)
+            raise RuntimeError(f"Download failed for {url}: {e}. If the source is down, place the file at {dest} by hand.") from None
+        dest.write_bytes(payload)
     data = dest.read_bytes()
     md5, sha = hashlib.md5(data).hexdigest(), hashlib.sha256(data).hexdigest()
     if expected_md5 and md5 != expected_md5:

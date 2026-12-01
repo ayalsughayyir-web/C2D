@@ -20,6 +20,7 @@ from importlib import metadata
 
 from c2d.config import RESULTS_DIR, check_run_label, sha256_file, PREREG_PATH
 from c2d.data.common import write_json
+from c2d.eval.runs import GIT
 
 
 ALL_EXPS = ["S", "E1E2", "E2_D2", "E3", "E4", "E5", "E6", "E5_ablations", "E5_gamma_sweep", "E7", "E9", "ablations_agents", "E10_lite"]
@@ -28,7 +29,7 @@ V3_EXPS = ["E5_v3", "E6b_v3", "descriptives_v3", "E10_lite_v3"]
 
 def _git_commit() -> str:
     try:
-        return subprocess.run([r"C:\Program Files\Git\cmd\git.exe", "rev-parse", "HEAD"], capture_output=True,
+        return subprocess.run([GIT, "rev-parse", "HEAD"], capture_output=True,
                               text=True, check=True).stdout.strip()
     except Exception:
         return "UNKNOWN"

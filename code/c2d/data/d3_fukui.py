@@ -8,6 +8,7 @@ folders (5-min rows) for the Person and LicensePlate classes. The Face class
 """
 from __future__ import annotations
 
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -30,7 +31,7 @@ KNOWN_OUTAGE = ("2025-09-26", "2025-09-28")
 
 
 def git(*args: str) -> str:
-    exe = "git"
+    exe = shutil.which("git") or "git"
     for cand in (r"C:\Program Files\Git\cmd\git.exe",):
         if Path(cand).exists():
             exe = cand

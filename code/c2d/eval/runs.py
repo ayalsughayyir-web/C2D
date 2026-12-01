@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import platform
+import shutil
 import subprocess
 from datetime import datetime
 from importlib import metadata
@@ -10,7 +11,8 @@ from pathlib import Path
 
 from c2d.config import PREREG_PATH, RUNS_DIR, check_run_label, sha256_file
 
-GIT = r"C:\Program Files\Git\cmd\git.exe"
+_WIN_GIT = r"C:\Program Files\Git\cmd\git.exe"
+GIT = _WIN_GIT if Path(_WIN_GIT).exists() else (shutil.which("git") or "git")
 
 
 def git_commit() -> str:

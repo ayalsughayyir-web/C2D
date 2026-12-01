@@ -61,6 +61,22 @@ py -3.11 -m venv .venv-moirai
 .\.venv\Scripts\python.exe -X utf8 -m c2d.run_all --exp E1E2 --label confirmatory
 ```
 
+On Linux or macOS the same steps are:
+
+```bash
+cd code
+python3.11 -m venv .venv
+.venv/bin/python -m pip install --extra-index-url https://download.pytorch.org/whl/cu126 -r requirements.lock
+unzip llm_cache.zip
+python3.11 -m venv .venv-moirai
+.venv-moirai/bin/python -m pip install --extra-index-url https://download.pytorch.org/whl/cu124 -r requirements-moirai.lock
+.venv/bin/python -X utf8 -m c2d.run_all --gate G0
+.venv/bin/python -X utf8 -m c2d.run_all --label confirmatory
+.venv/bin/python -X utf8 -m c2d.run_all --gate V3 --label confirmatory_v3
+```
+
+Without a GPU the forecasts in E3 fall back to the CPU, which is much slower.
+
 Run times are those measured on the authors' machine (Intel Core i9-10980HK with 16 threads, NVIDIA RTX 2080 Super with 8 GB). Git must be on the PATH, because the D3 loader uses it.
 
 The reference result tables, the claim ledger and the tools that check every number printed in the paper against it will be added together with the accepted manuscript.
