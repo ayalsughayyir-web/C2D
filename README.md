@@ -33,7 +33,7 @@ On its first run, E3 also downloads the weights of the three foundation models (
 
 ## Requirements
 
-- Python **3.11** (tested with 3.11.9 on Windows 11); the main environment is pinned in `code/requirements.lock`, and Moirai 2.0 runs in a second environment pinned in `code/requirements-moirai.lock`. PyTorch 2.14.1 with CUDA 12.6 is not on PyPI, so the install command below names its index.
+- Python **3.11** (tested with 3.11.9 on Windows 11); the main environment is pinned in `code/requirements.lock`, and Moirai 2.0 runs in a second environment pinned in `code/requirements-moirai.lock`. PyTorch 2.14.1 with CUDA 12.6 (and 2.4.1 with CUDA 12.4 in the Moirai environment) is not on PyPI, so the install commands below name the PyTorch index.
 - Exact reproduction of the planner results needs the pinned solver versions: cvxpy 1.9.3, Clarabel 0.11.1, numpy 2.4.6 and scipy 1.17.1. Planned moves are rounded to whole people, so other solver versions can change single episodes slightly.
 - The LLM experiments (E7 and E9) call gpt-oss-120b and qwen-3.8-27b through a hosted API. The key is read from the environment variable `CEREBRAS_API_KEY` and is never stored in a file. The recorded model responses are included (`code/llm_cache.zip`), so the results of E7 and E9 can be re-scored without an API key.
 
@@ -61,7 +61,7 @@ py -3.11 -m venv .venv-moirai
 .\.venv\Scripts\python.exe -X utf8 -m c2d.run_all --exp E1E2 --label confirmatory
 ```
 
-On Linux or macOS the same steps are:
+On Linux (x86-64) the same steps are:
 
 ```bash
 cd code
@@ -75,7 +75,9 @@ python3.11 -m venv .venv-moirai
 .venv/bin/python -X utf8 -m c2d.run_all --gate V3 --label confirmatory_v3
 ```
 
-Without a GPU the forecasts in E3 fall back to the CPU, which is much slower.
+Without a GPU the forecasts in E3 fall back to the CPU, which is much slower, and CPU forecasts can differ from the GPU ones in the last digits. `unzip` and Git must be installed.
+
+The Linux steps were added after the experiments and have been checked as follows. All modules import and every pinned package has a Linux x86-64 wheel (except `antlr4-python3-runtime` in the Moirai environment, a pure-Python package that pip builds from source, as on Windows). On Ubuntu 24.04 (x86-64, Python 3.11), the E1/E2 quick test gives the same test outcomes, and the same value at the printed precision for every E1/E2 number of the paper that it produces. The output files are not identical digit for digit: line endings differ between Windows and Linux, and some table cells differ in the last digits (by at most 0.0007 in the summary tables and 0.007 in the particle-filter rows), most likely because the kernel fit of the schedule-conditioned filter is sensitive to the build of the numerical libraries. The other experiments have not been run on Linux. macOS is not supported, because the pinned PyTorch versions have no macOS wheels.
 
 Run times are those measured on the authors' machine (Intel Core i9-10980HK with 16 threads, NVIDIA RTX 2080 Super with 8 GB). Git must be on the PATH, because the D3 loader uses it.
 
