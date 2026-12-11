@@ -123,6 +123,8 @@ def main(argv: list[str] | None = None) -> int:
         print("claims written:", claims.write())
     if a.gate == "ALL" and a.label == "confirmatory":
         from c2d.eval import claims
+        from c2d.exps import e9_rescore
+        print("E9 re-score:", e9_rescore.run())
         print("claims written:", claims.write())
     return 0
 
