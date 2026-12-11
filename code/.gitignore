@@ -6,7 +6,7 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 
-# Data and runs never enter git (brief ยง2)
+# Data and runs never enter git (brief §2)
 data/raw/
 data/processed/
 runs/
