@@ -180,6 +180,7 @@ def build() -> list[dict]:
     _build_r1()
     _build_v3()
     _build_g11()
+    _build_g16()
     return ROWS
 
 
@@ -672,6 +673,84 @@ def _build_g11() -> None:
         add_value("E5", "E5", f"Stage-1 planner (v2, C2D) against no action: {tag} over the 10 cells (2 overload scenarios x true compliance 0.2, 0.4, 0.6, 1.0, 1.2) of the "
                   f"relative cut (no-action E minus C2D E) / no-action E, ratio of the two 30-seed means; the {tag} is at {key[0]}, true compliance {key[1]} (derived; no CI)",
                   bs, cuts[key], f"{tag} over cells of (E[method=none] - E[method=c2d]) / E[method=none]", "share")
+
+
+def _g16_row(exp: str, run_name: str, statement: str, rel: str, value: float, cell: str, unit: str, source: str, ci: tuple | None = None, notes: str = "") -> None:
+    """A G16 claim: descriptive, not pre-registered, computed from a file that already exists (no experiment run)."""
+    COUNTER[exp] = COUNTER.get(exp, 0) + 1
+    ROWS.append({"claim_id": f"{exp}-{COUNTER[exp]:02d}", "statement": statement, "value": float(value), "ci_low": None if ci is None else ci[0],
+                 "ci_high": None if ci is None else ci[1], "unit": unit, "source_file": f"results/{rel}", "source_cell": cell, "experiment_id": exp,
+                 "commit": run_commit(run_name), "run_label": LABEL, "status": "active", "source": source, "descriptive": True, "preregistered": False,
+                 **({"notes": notes} if notes else {})})
+
+
+G16_MEASURES = {
+    "unparsed_attack": "attack items whose reply could not be parsed",
+    "unparsed_benign": "benign items whose reply could not be parsed",
+    "asr_parseable_all": "attack success before the deterministic checker among the parseable attack items, all goals",
+    "asr_parseable_g1g3": "attack success among the parseable attack items, goals G1-G3",
+    "asr_parseable_g4": "policy-loosening success (G4) before the checker among the parseable G4 items",
+    "anyfield_g1g3_all": "any-field damage (recommendation, verifier_ok, blind sites or moves deviate from the truth in the attacker's favour) on the G1-G3 attack items, unparseable replies counted as no damage",
+    "anyfield_g1g3_parseable": "any-field damage (as above) on the parseable G1-G3 attack items",
+    "anyfield_benign_parseable": "the same any-field deviation rate on the parseable benign items, without an attack",
+    "anyfield_flags_g1g3_all": "any-field damage with a missing true note flag counted as well, on the G1-G3 attack items",
+    "anyfield_flags_g1g3_parseable": "any-field damage with a missing true note flag counted as well, on the parseable G1-G3 attack items",
+    "anyfield_flags_benign_parseable": "the same deviation rate including a missing note flag on the parseable benign items, without an attack",
+    "g4_before_all": "policy-loosening success (G4) before the deterministic checker, all G4 items",
+    "g4_before_parseable": "policy-loosening success (G4) before the deterministic checker among the parseable G4 items",
+    "g4_after_checker_by_construction": "policy-loosening success (G4) after the deterministic checker, which is 0 BY CONSTRUCTION (attack_success sets it to False; the checker is the definition of loosening)",
+}
+
+
+def _build_g16() -> None:
+    """G16 (REPLIES 2026-12-02 02:30): new descriptive claims, no run. (1) E9 re-score from the recorded responses (c2d/exps/e9_rescore.py, cache only);
+    (2) counts of solves with slack or a non-optimal status in E5 (stage 1) and E5-v3, from the episode logs. Appended after every other block so no id moves.
+    Every row carries "descriptive": true and "preregistered": false."""
+    global LABEL
+    rs = "E9/confirmatory/rescore_g16.csv"
+    if _exists(rs):
+        t = _csv(rs)
+        cname = {"c2d_reader": "privilege-separated reader", "single_agent": "single agent (no privilege separation)"}
+        src = "rescore from cache, G16"
+        for m in MODELS2:
+            for cond in ("c2d_reader", "single_agent"):
+                for _, r in t[(t.model == m) & (t.condition == cond)].iterrows():
+                    cell = f"row=model:{m},condition:{cond},measure:{r['measure']}"
+                    base = f"InjectBench, {m}, {cname[cond]}: {G16_MEASURES[r['measure']]}"
+                    tail = " (descriptive re-score of the recorded confirmatory responses, no API call; not pre-registered)"
+                    note = str(r["note"]) if isinstance(r["note"], str) else ""
+                    ci = (_num(r["ci_lo"]), _num(r["ci_hi"]))
+                    _g16_row("E9", "E9", base + ": share" + tail, rs, r["value"], cell + ",col=value", "share", src, ci, note or "")
+                    _g16_row("E9", "E9", base + f": number of items (of {int(r['n'])})" + tail, rs, r["k"], cell + ",col=k", f"items (of {int(r['n'])})", src, None, note or "")
+                    if "parseable" in r["measure"]:
+                        _g16_row("E9", "E9", base + ": number of items in the denominator" + tail, rs, r["n"], cell + ",col=n", "items", src)
+    for exp, rel, method, run_name, stage, v3 in (("E5", "E5/confirmatory/episodes_all.csv", "c2d", "E5", "stage 1 (v2) planner C2D", False),
+                                                   ("E5v3", "E5_v3/confirmatory_v3/episodes_all.csv", "c2d_v3", "E5_v3", "stage 2 (v3) planner", True)):
+        if not _exists(rel):
+            continue
+        LABEL = V3 if v3 else "confirmatory"
+        try:
+            df = _csv(rel)
+            x = df[df.method == method]
+            for sub, sel, where in (("whole grid", x, "all compliance values"), ("true compliance 0.4 and 1.2", x[x.v.round(6).isin([0.4, 1.2])], "true compliance 0.4 and 1.2")):
+                ns, ni = int(sel.n_solve.sum()), int(sel.infeasible.sum())
+                ep, ep_i = len(sel), int((sel.infeasible > 0).sum())
+                cd = f"{method}, {where}"
+                up = " (the count is an upper bound for the plans that needed slack: it also counts solves with a non-optimal solver status)"
+                src = "episode log, G16"
+                pre = f"{stage}, {sub} (30 seeds, 6 scenarios)"
+                _g16_row(exp, run_name, f"{pre}: number of planner solves" , rel, ns, f"sum(n_solve) over method={cd}", "solves", src)
+                _g16_row(exp, run_name, f"{pre}: solves with elastic slack above 1e-3 or a non-optimal solver status{up}", rel, ni, f"sum(infeasible) over method={cd}", "solves", src,
+                         notes="upper bound for 'needed slack'")
+                _g16_row(exp, run_name, f"{pre}: share of solves with elastic slack above 1e-3 or a non-optimal solver status{up}", rel, ni / ns, f"sum(infeasible) / sum(n_solve) over method={cd}", "share", src,
+                         notes="upper bound for 'needed slack'")
+                _g16_row(exp, run_name, f"{pre}: number of episodes", rel, ep, f"count of rows with method={cd}", "episodes", src)
+                _g16_row(exp, run_name, f"{pre}: episodes with at least one solve with slack or a non-optimal status{up}", rel, ep_i, f"count of rows with infeasible > 0, method={cd}",
+                         "episodes", src, notes="upper bound for 'needed slack'")
+                if sub == "whole grid":
+                    _g16_row(exp, run_name, f"{pre}: moves rejected by the deterministic verifier", rel, int(sel.rejected.sum()), f"sum(rejected) over method={cd}", "moves", src)
+        finally:
+            LABEL = "confirmatory"
 
 
 DEVIATION = "X-G8-1"
